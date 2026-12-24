@@ -1,4 +1,5 @@
-<p align="center"><img src="icon/DragonQuestIV.png" width="160" alt="Dragon Quest IV PC icon"></p>
+<p align="center"><img src="icon/DragonQuestIV.png" width="200" alt="Dragon Quest IV PC icon"></p>
+<p align="center"><a href="https://ko-fi.com/goldiie"><img src="https://ko-fi.com/img/githubbutton_sm.svg" alt="Support me on Ko-fi"></a></p>
 
 # Dragon Quest IV: native PC version
 
