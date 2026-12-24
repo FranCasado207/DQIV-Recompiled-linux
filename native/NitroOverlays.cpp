@@ -1,5 +1,6 @@
 #include "NitroOverlays.hpp"
 #include <algorithm>
+#include <cstdio>
 #include <cstring>
 #include <stdexcept>
 #include <vector>
@@ -11,7 +12,7 @@ struct NitroOverlays::Impl {
     struct Module {
         OverlayImage image;
         std::vector<unsigned char> data, bss;
-        std::vector<OverlayFunction> destructors;
+        std::vector<OverlayDestructor> destructors;
         State state = State::absent;
     };
     std::vector<Module> modules;
@@ -80,14 +81,22 @@ bool NitroOverlays::unload(unsigned id) {
 bool NitroOverlays::loaded(unsigned id) const {
     auto* module=impl_->find(id);return module && module->state==Impl::State::active;
 }
-void NitroOverlays::registerDestructor(unsigned id,OverlayFunction function) {
+void NitroOverlays::registerDestructor(unsigned id,OverlayDestructor function) {
     auto* module=impl_->find(id);
+#ifndef _WIN32
+    // A static local of an inline function may belong to another module's copy
+    // of that function: MSVC leaves those to the C runtime, never unloaded.
+    if(module && module->state==Impl::State::absent && function) {
+        std::fprintf(stderr,"Destructor registered for module %u while unloaded: not kept\n",id);
+        return;
+    }
+#endif
     if(!module || module->state==Impl::State::absent || !function)
         throw std::runtime_error("An overlay object was constructed outside its module lifetime");
     module->destructors.push_back(function);
 }
 }
-extern "C" int __cdecl pcRegisterOverlayDestructor(unsigned id,pc::OverlayFunction function) {
+extern "C" int __cdecl pcRegisterOverlayDestructor(unsigned id,pc::OverlayDestructor function) {
     if(!pc::current) throw std::runtime_error("Native overlay constructor ran before the overlay context");
     pc::current->registerDestructor(id,function);return 0;
 }

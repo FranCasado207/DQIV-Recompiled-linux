@@ -22,12 +22,14 @@
 #include "NitroWireless.hpp"
 #include "Input.hpp"
 #include "Settings.hpp"
+#ifdef _WIN32
 #include <share.h>
 // Laptops with two graphics chips run the game on the discrete one.
 extern "C" {
 __declspec(dllexport) unsigned long NvOptimusEnablement=1;
 __declspec(dllexport) int AmdPowerXpressRequestHighPerformance=1;
 }
+#endif
 extern "C" {
 #include <nitro/os/thread.h>
 }
@@ -39,12 +41,17 @@ extern "C" {
 #include <cstdio>
 #include <exception>
 #include <iostream>
+#ifdef _WIN32
 #define WIN32_LEAN_AND_MEAN
 #define NOMINMAX
 #include <windows.h>
+#else
+#include <SDL3/SDL_messagebox.h>
+#endif
 
 static_assert(sizeof(void*) == 4, "The original game resources contain 32-bit pointers");
 
+#ifdef _WIN32
 namespace {
 // The game's frame (the DS game, its 3D and the frames between) runs on this
 // thread: on processors with fast and efficient cores (Intel 12th generation
@@ -81,6 +88,7 @@ void preferFastCores() {
     }
 }
 }
+#endif
 
 static_assert(sizeof(DataObject) == 0x10);
 static_assert(sizeof(GameApplication) == 0xb4);
@@ -102,7 +110,11 @@ void adoptPreviousSave() {
 }
 void showError(const std::string& text) {
     const auto message="Dragon Quest IV a rencontre une erreur et doit se fermer.\n\n"+text+"\n\nJournal : "+journalPath();
+#ifdef _WIN32
     MessageBoxA(nullptr,message.c_str(),"Dragon Quest IV",MB_OK|MB_ICONERROR);
+#else
+    SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR,"Dragon Quest IV",message.c_str(),nullptr);
+#endif
 }
 // The game's resources: packed inside the executable or, in a build tree, the
 // assets folder (the game's data) and the addons folder (the PC version's
@@ -116,7 +128,12 @@ pc::Assets openResources() {
             if(std::filesystem::is_directory(directory/name)) {assets.add(directory/name);break;}
             const auto parent=directory.parent_path();if(parent==directory)break;directory=parent;
         }
-    if(!assets.contains("data/SOUND/sound_data.sdat"))throw std::runtime_error("Game data not found: build the game with build.ps1");
+    if(!assets.contains("data/SOUND/sound_data.sdat"))
+#ifdef _WIN32
+        throw std::runtime_error("Game data not found: build the game with build.ps1");
+#else
+        throw std::runtime_error("Game data not found: build the game with build.sh");
+#endif
     return assets;
 }
 }
@@ -129,17 +146,25 @@ int main() {
         std::error_code ignored;
         std::filesystem::copy_file(journalPath(),pc::saveDirectory()/"journal-precedent.txt",
             std::filesystem::copy_options::overwrite_existing,ignored);
+#ifdef _WIN32
         // Shared opening: a second running copy of the game must not lose its
         // output (an exclusive journal would leave it without a stdout).
         if(FILE* file=_fsopen(journalPath().c_str(),"w",_SH_DENYWR))std::fclose(file);
         if(!std::freopen(journalPath().c_str(),"a",stdout))std::freopen("NUL","w",stdout);
         if(!std::freopen(journalPath().c_str(),"a",stderr))std::freopen("NUL","w",stderr);
+#else
+        if(FILE* file=std::fopen(journalPath().c_str(),"w"))std::fclose(file);
+        if(!std::freopen(journalPath().c_str(),"a",stdout))std::freopen("/dev/null","w",stdout);
+        if(!std::freopen(journalPath().c_str(),"a",stderr))std::freopen("/dev/null","w",stderr);
+#endif
     }
     try {
         std::cout.setf(std::ios::unitbuf);
         pc::loadSettings();
         pc::loadAchievements();
+#ifdef _WIN32
         preferFastCores();
+#endif
         pc::Assets assets=openResources();
         pc::GameWindow window(false,false);
         pc::setPictureReader([&assets](const std::string& name,int& width,int& height) {

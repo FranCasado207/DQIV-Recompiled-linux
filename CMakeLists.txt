@@ -1,7 +1,10 @@
 cmake_minimum_required(VERSION 3.24)
-project(DQIV_PC VERSION 1.0.0 LANGUAGES C CXX RC)
+project(DQIV_PC VERSION 1.0.0 LANGUAGES C CXX)
+if(WIN32)
+    enable_language(RC)
+endif()
 if(NOT CMAKE_SIZEOF_VOID_P EQUAL 4)
-    message(FATAL_ERROR "The original game resources contain 32-bit pointers: configure a Win32 build (cmake --preset windows-game).")
+    message(FATAL_ERROR "The original game resources contain 32-bit pointers: configure a 32-bit build (cmake --preset windows-game, or linux-game).")
 endif()
 if(MSVC)
     # Native C ABI adapters can report errors with C++ exceptions.
@@ -11,6 +14,9 @@ set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
+if(NOT WIN32)
+    set(CMAKE_C_STANDARD 17) # gnu17: the SDK's C sources predate C23
+endif()
 
 include(FetchContent)
 set(SDL_SHARED OFF CACHE BOOL "" FORCE)
@@ -23,6 +29,25 @@ FetchContent_Declare(SDL3
     URL_HASH SHA256=7322236cd12090c3eb40b9728be4d49c76f66ad17d04369584d4ecad5cf77c68
     DOWNLOAD_EXTRACT_TIMESTAMP TRUE)
 FetchContent_MakeAvailable(SDL3)
+
+# GCC options of the project's own code (not of SDL, above).
+if(NOT WIN32)
+    # The DS compiler's (and MSVC's) behaviour where the standard leaves it open:
+    # type punning, overflow, null checks, memory zeroed before a constructor,
+    # no fused multiply-adds. No position independence: fixed low addresses, as
+    # in a Win32 process. __cdecl is the only convention.
+    add_compile_definitions(__cdecl= _GLIBCXX_USE_TBB_PAR_BACKEND=0)
+    add_compile_options(-fno-pie -fno-strict-aliasing -fwrapv -fno-delete-null-pointer-checks
+        -msse2 -mfpmath=sse -ffp-contract=off
+        $<$<COMPILE_LANGUAGE:CXX>:-flifetime-dse=1> $<$<COMPILE_LANGUAGE:CXX>:-fno-gnu-unique>
+        $<$<COMPILE_LANGUAGE:C>:-fexceptions>)
+    add_link_options(-no-pie)
+    # The decompiled sources' options, and static locals that a reload constructs again.
+    add_library(dqiv_game_options INTERFACE)
+    target_compile_options(dqiv_game_options INTERFACE "SHELL:-include cstdarg"
+        -Wno-write-strings -Wno-narrowing -fno-threadsafe-statics -Wreturn-type -Wuninitialized)
+    target_link_libraries(dqiv_game_options INTERFACE dqiv_core)
+endif()
 
 # Ogg Vorbis decoder (public domain) for the smartphone version's music.
 set(DQIV_STB_VORBIS "${CMAKE_BINARY_DIR}/_deps/stb/stb_vorbis.c")
@@ -92,6 +117,9 @@ add_library(dqiv_core STATIC
     native/Settings.cpp
     native/MobileSound.cpp
     native/Profile.cpp)
+if(NOT WIN32)
+    target_sources(dqiv_core PRIVATE native/LinuxPlatform.cpp)
+endif()
 target_include_directories(dqiv_core PUBLIC native native/compat game/include game/libs/NitroSDK/include game/libs/NitroSystem/include)
 target_compile_definitions(dqiv_core PUBLIC DQIV_NATIVE=1)
 target_link_libraries(dqiv_core PUBLIC dqiv_vorbis)
@@ -109,8 +137,10 @@ list(FILTER DQIV_GAME_SOURCES EXCLUDE REGEX "/ModulePadding_[^/]+\\.cpp$")
 list(FILTER DQIV_GAME_SOURCES EXCLUDE REGEX "/main/main\\.cpp$")
 list(FILTER DQIV_GAME_SOURCES EXCLUDE REGEX "/dss/(Random|Utf8Iterator|Pad|DssFix|DssVector|DssCore|UnkMemory)\\.cpp$")
 list(FILTER DQIV_GAME_SOURCES EXCLUDE REGEX "/(DataObject|GlobalDQ4)\\.cpp$")
-add_library(dqiv_game STATIC EXCLUDE_FROM_ALL ${DQIV_GAME_SOURCES})
-target_link_libraries(dqiv_game PUBLIC dqiv_core)
+if(WIN32)
+    add_library(dqiv_game STATIC EXCLUDE_FROM_ALL ${DQIV_GAME_SOURCES})
+    target_link_libraries(dqiv_game PUBLIC dqiv_core)
+endif()
 add_library(dqiv_platform STATIC native/NitroFilesystem.cpp native/NitroBackup.cpp native/NitroPower.cpp
     native/NitroThreads.cpp native/NitroOverlays.cpp native/NitroIdentity.cpp native/NitroWireless.cpp game/libs/NitroSDK/src/os/os_message.c
     game/libs/NitroSDK/src/wm/wm_gameinfo.c)
@@ -132,8 +162,22 @@ target_link_libraries(dqiv_nitro_system PUBLIC dqiv_core)
 # journal beside the save.
 add_executable(DragonQuestIV WIN32 native/GameBoot.cpp native/GameWindow.cpp native/GpuRenderer.cpp native/GlLoader.cpp
     native/TextCanvas.cpp native/InputBindings.cpp native/FramePresenter.cpp native/NitroSymbols.cpp native/DssRuntime.cpp
-    native/CrashHandler.cpp native/DragonQuestIV.rc)
-target_link_libraries(DragonQuestIV PRIVATE dqiv_game dqiv_nitro_system dqiv_sound dqiv_audio)
+    )
+if(WIN32)
+    target_sources(DragonQuestIV PRIVATE native/CrashHandler.cpp native/DragonQuestIV.rc)
+    target_link_libraries(DragonQuestIV PRIVATE dqiv_game)
+else()
+    target_sources(DragonQuestIV PRIVATE native/CrashHandlerLinux.cpp native/LinuxBoot.cpp)
+    # Text of the interface overlays (FPS, achievements): public domain.
+    set(DQIV_STB_TRUETYPE "${CMAKE_BINARY_DIR}/_deps/stb/stb_truetype.h")
+    if(NOT EXISTS "${DQIV_STB_TRUETYPE}")
+        file(DOWNLOAD https://raw.githubusercontent.com/nothings/stb/2c980bb59875b0d32144a71867fbdebb2f77cd20/stb_truetype.h
+            "${DQIV_STB_TRUETYPE}"
+            EXPECTED_HASH SHA256=ecd30b05e0dd4fea3a13c26810dd9e1992dc379049482c393d5a19e6b5090aab)
+    endif()
+    target_include_directories(DragonQuestIV SYSTEM PRIVATE "${CMAKE_BINARY_DIR}/_deps/stb")
+endif()
+target_link_libraries(DragonQuestIV PRIVATE dqiv_nitro_system dqiv_sound dqiv_audio)
 set(overlay_ids "")
 foreach(id RANGE 0 37)
     if(id LESS 10)
@@ -153,8 +197,16 @@ dqiv_overlay_registry(DragonQuestIV gameOverlayImages ${overlay_ids} 38)
 # currently linked scene refers to an individual global object by name.
 # The DS keeps read-only data in RAM and the game writes to some of it
 # (battle effect parameters, for one): constant data stays writable.
-target_link_options(DragonQuestIV PRIVATE "/WHOLEARCHIVE:$<TARGET_FILE:dqiv_game>" /SECTION:.rdata,RW
-    /ENTRY:mainCRTStartup /DEBUG:FULL /INCREMENTAL:NO)
+if(WIN32)
+    target_link_options(DragonQuestIV PRIVATE "/WHOLEARCHIVE:$<TARGET_FILE:dqiv_game>" /SECTION:.rdata,RW
+        /ENTRY:mainCRTStartup /DEBUG:FULL /INCREMENTAL:NO)
+else()
+    # The overlays' objects are linked in whole; constant data is made writable
+    # at startup (native/LinuxBoot.cpp), which needs it in its own segment.
+    # Exported symbols name the functions of crash reports.
+    set_target_properties(DragonQuestIV PROPERTIES ENABLE_EXPORTS ON)
+    target_link_options(DragonQuestIV PRIVATE -Wl,--wrap=main -Wl,-z,separate-code -Wl,-z,norelro)
+endif()
 
 if(MSVC)
     target_compile_options(dqiv_core PRIVATE /utf-8 /W4 /wd4068)

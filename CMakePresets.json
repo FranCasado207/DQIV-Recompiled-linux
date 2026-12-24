@@ -4,9 +4,18 @@
     "name": "windows-game",
     "generator": "Visual Studio 17 2022",
     "architecture": "Win32",
-    "binaryDir": "${sourceDir}/build32"
+    "binaryDir": "${sourceDir}/build32",
+    "condition": {"type": "equals", "lhs": "${hostSystemName}", "rhs": "Windows"}
+  }, {
+    "name": "linux-game",
+    "generator": "Ninja",
+    "binaryDir": "${sourceDir}/build-linux32",
+    "toolchainFile": "${sourceDir}/cmake/linux32.cmake",
+    "cacheVariables": {"CMAKE_BUILD_TYPE": "Release"},
+    "condition": {"type": "equals", "lhs": "${hostSystemName}", "rhs": "Linux"}
   }],
   "buildPresets": [
-    {"name": "windows-game", "configurePreset": "windows-game", "configuration": "Release"}
+    {"name": "windows-game", "configurePreset": "windows-game", "configuration": "Release"},
+    {"name": "linux-game", "configurePreset": "linux-game"}
   ]
 }

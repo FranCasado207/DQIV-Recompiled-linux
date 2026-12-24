@@ -23,6 +23,11 @@ namespace dss {
         return min(max(a, b), c);
     }
 }
+// Explicit: GCC emits no copy of an instance it has only inlined (in a never
+// called function).
+#ifndef _MSC_VER
+template dss::Fix32 dss::clamp<dss::Fix32>(dss::Fix32, dss::Fix32, dss::Fix32);
+#endif
 
 // Unreferenced global objects
 struct UnusedGlobalStage {

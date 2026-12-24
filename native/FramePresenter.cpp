@@ -191,7 +191,13 @@ void FramePresenter::frame(NitroVideo& video,const GxGeometry& geometry,const Gx
     }
     if(mode!=Mode::field&&mode!=Mode::menu) {seen3d_=false;insetFrames_=0;}
     // A hidden screen (panel layouts) still renders at a usable size.
-    const auto renderRect=layout_.threeRects[slot][2]>=1?layout_.threeRects[slot]:GpuLayout::Rect{0,0,256,192};
+    auto renderRect=layout_.threeRects[slot][2]>=1?layout_.threeRects[slot]:GpuLayout::Rect{0,0,256,192};
+    // Panels glide and change size (placePanels): their 3D is always drawn at the
+    // largest one, as resizing its buffers stalls the graphics card.
+    if(layout_.placed) {
+        const float scale=std::min(width/256,2.f);
+        renderRect={0,0,256*scale,192*scale};
+    }
     int targetWidth=0,targetHeight=0;pixels(renderRect,targetWidth,targetHeight);
     // Some field scenes (the end of chapter 2 leaving Zamoksva) send frames
     // without the world now and then: the last world stays meanwhile instead

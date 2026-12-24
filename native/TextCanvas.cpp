@@ -1,7 +1,11 @@
 #include "TextCanvas.hpp"
+#ifdef _WIN32
 #define WIN32_LEAN_AND_MEAN
 #define NOMINMAX
 #include <windows.h>
+#else
+#include "TextFont.hpp"
+#endif
 #include <algorithm>
 #include <cmath>
 #include <stdexcept>
@@ -9,6 +13,7 @@
 
 namespace pc {
 namespace {
+#ifdef _WIN32
 std::wstring wide(std::string_view utf8) {
     if(utf8.empty())return {};
     const int count=MultiByteToWideChar(CP_UTF8,0,utf8.data(),int(utf8.size()),nullptr,0);
@@ -16,6 +21,7 @@ std::wstring wide(std::string_view utf8) {
     MultiByteToWideChar(CP_UTF8,0,utf8.data(),int(utf8.size()),result.data(),count);
     return result;
 }
+#endif
 std::uint32_t blend(std::uint32_t below,std::uint32_t argb,unsigned coverage) {
     // Straight colour over a premultiplied pixel, with coverage 0..255.
     const unsigned a=((argb>>24)*coverage+127)/255;
@@ -28,6 +34,7 @@ std::uint32_t blend(std::uint32_t below,std::uint32_t argb,unsigned coverage) {
     return result|(alpha<<24);
 }
 }
+#ifdef _WIN32
 TextCanvas::TextCanvas(int width,int height):width_(std::max(1,width)),height_(std::max(1,height)),
     pixels_(std::size_t(width_)*height_) {
     BITMAPINFO info{};
@@ -45,6 +52,11 @@ TextCanvas::~TextCanvas() {
     SelectObject(static_cast<HDC>(dc_),static_cast<HGDIOBJ>(previous_));
     DeleteObject(static_cast<HBITMAP>(bitmap_));DeleteDC(static_cast<HDC>(dc_));
 }
+#else
+TextCanvas::TextCanvas(int width,int height):width_(std::max(1,width)),height_(std::max(1,height)),
+    pixels_(std::size_t(width_)*height_) {}
+TextCanvas::~TextCanvas()=default;
+#endif
 void TextCanvas::clear(std::uint32_t argb) {
     const unsigned a=argb>>24;
     std::uint32_t premultiplied=a<<24;
@@ -57,6 +69,7 @@ void TextCanvas::fill(int x,int y,int width,int height,std::uint32_t argb) {
         auto& p=pixels_[std::size_t(row)*width_+column];p=blend(p,argb,255);
     }
 }
+#ifdef _WIN32
 void TextCanvas::text(int x,int y,std::string_view utf8,int size,std::uint32_t argb,bool bold,int align,int boxWidth) {
     const auto string=wide(utf8);
     if(string.empty())return;
@@ -80,6 +93,17 @@ void TextCanvas::text(int x,int y,std::string_view utf8,int size,std::uint32_t a
             if(coverage){auto& p=pixels_[std::size_t(row)*width_+column];p=blend(p,argb,coverage);}
         }
 }
+#else
+void TextCanvas::text(int x,int y,std::string_view utf8,int size,std::uint32_t argb,bool bold,int align,int boxWidth) {
+    const int left=std::max(0,x),top=std::max(0,y);
+    const int right=std::min(width_,boxWidth>0?x+boxWidth:width_),bottom=std::min(height_,y+size*2);
+    drawText(utf8,size,bold,align,x,y,right-x,[&](int column,int row,unsigned coverage) {
+        if(column>=left && column<right && row>=top && row<bottom && coverage) {
+            auto& p=pixels_[std::size_t(row)*width_+column];p=blend(p,argb,coverage);
+        }
+    });
+}
+#endif
 void TextCanvas::image(int x,int y,int width,int height,const std::uint32_t* argb,int sourceWidth,int sourceHeight) {
     if(width<=0||height<=0||sourceWidth<=0||sourceHeight<=0)return;
     const auto at=[&](int column,int row) {

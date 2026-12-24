@@ -39,6 +39,12 @@ namespace dss {
         }
         return x;
     }
+
+    // Explicit: GCC emits no copy of an instance it has only inlined.
+    template int max<int>(int, int);
+    template int min<int>(int, int);
+    template int clamp<int>(int, int, int);
+    template int loop<int>(int, int, int);
 }
 
 BattleMenuPart g_BattleMenuPart;

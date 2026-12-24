@@ -571,7 +571,7 @@ THUMB void drawShopSackCount(int* count)
             param[1] = 0xa0000079;
             parts = s_partsShopSackNone;
         } else {
-            param[1] = (int)"\xff\xfe\xa9\x24";
+            param[1] = (int)"\xff\xfe\xa9\x24\0";
             param[2] = count[item];
             parts = s_partsShopSackCount;
         }
@@ -649,7 +649,7 @@ void unkfunc_native_shopBuyList(const int* rows, int count)
             itemID = i == 0 ? 0x6f : 7;
         }
         param[0] = itemID + 0x40000000;
-        param[1] = (int)"\xff\xfe\xa9\x24";
+        param[1] = (int)"\xff\xfe\xa9\x24\0";
         param[2] = manager->getItemQuantity(i);
         param[3] = manager->getItemPriceSum(i);
         param[4] = 0xa000003c;
@@ -778,7 +778,7 @@ THUMB void drawShopBuyList(int flag)
             } else {
                 param[0] = MaterielMenu_SHOP_MANAGER::getSingleton()->getItem(i) + 0x40000000;
             }
-            param[1] = (int)"\xff\xfe\xa9\x24";
+            param[1] = (int)"\xff\xfe\xa9\x24\0";
             param[2] = MaterielMenu_SHOP_MANAGER::getSingleton()->getItemQuantity(i);
             param[3] = MaterielMenu_SHOP_MANAGER::getSingleton()->getItemPriceSum(i);
             param[4] = 0xa000003c;
@@ -865,7 +865,7 @@ THUMB void drawShopGiveCompare()
         param[0] = itemID + 0x40000000;
         param[7] = itemID;
     }
-    param[1] = (int)"\xff\xfe\xaf\x24";
+    param[1] = (int)"\xff\xfe\xaf\x24\0";
     param[2] = status::g_Party.getPlayerStatus(chara)->haveStatusInfo_.haveStatus_.playerIndex_ + 0x50000000;
     if (chara == status::g_Party.getCount()) {
         param[2] = 0x5000005b;
@@ -1086,7 +1086,7 @@ THUMB void drawSellPrice(int flag)
         } else {
             param[0] = status::UseItem::getSellPrice(sack->getItem(item + start));
             param[1] = 0xa000003c;
-            param[2] = (int)"\xff\xfe\xa9\x24";
+            param[2] = (int)"\xff\xfe\xa9\x24\0";
             param[3] = sack->getItemCount(item + start);
             if (param[3] > 99) {
                 param[3] = 99;
@@ -1115,7 +1115,7 @@ THUMB void drawSellPrice(int flag)
 THUMB void drawItemPageNumber(int mode, int a, int b, int c)
 {
     int param[5];
-    param[1] = (int)"\xff\xfe\xa7\x24";
+    param[1] = (int)"\xff\xfe\xa7\x24\0";
     param[3] = 0xc;
     param[4] = 0xd;
     MenuPartsEntry* parts = s_partsItemPageNumber;
@@ -1232,7 +1232,7 @@ THUMB void drawItemDetail(int item)
 
 THUMB void drawSellQuantity(int quantity)
 {
-    int param[2] = { (int)"\xff\xfe\xa9\x24", quantity };
+    int param[2] = { (int)"\xff\xfe\xa9\x24\0", quantity };
     drawMenuPartsColored(s_partsSellQuantity, param, g_menuTextColors[0]);
     drawMenuFrame(0x98, 0x50, 0x68, 0x28, -1);
 }
@@ -1585,13 +1585,13 @@ THUMB void drawTagModeTenantList(int count, int page, int pageMax, int flag)
     } else {
         param[0] = 0x800001f7;
     }
-    param[1] = (int)"\xff\xfe\xac\x24";
+    param[1] = (int)"\xff\xfe\xac\x24\0";
     param[2] = 0xa00002ce;
     drawMenuPartsColored(s_partsTagModeTenantHeader, param, g_menuTextColors[0]);
     if (count > 8) {
         param[0] = 0xe;
         param[1] = page + 1;
-        param[2] = (int)"\xff\xfe\xa7\x24";
+        param[2] = (int)"\xff\xfe\xa7\x24\0";
         param[3] = pageMax;
         param[4] = 0xf;
         drawMenuPartsColored(s_partsTagModeTenantPageNumber, param, g_menuTextColors[0]);
@@ -1709,7 +1709,7 @@ THUMB void drawTagModeIconGrid(int page, int value)
     }
     int msg = 0xa00002bc;
     drawMenuPartsColored(s_partsTagModeIconPrompt, &msg, g_menuTextColors[0]);
-    int param2[5] = { 0xe, page + 1, (int)"\xff\xfe\xa7\x24", value, 0xf };
+    int param2[5] = { 0xe, page + 1, (int)"\xff\xfe\xa7\x24\0", value, 0xf };
     drawMenuPartsColored(s_partsTagModeIconPageNumber, param2, g_menuTextColors[0]);
     drawMenuFrame(0, 0, 0x100, 0x78, 0x20);
 }
@@ -1768,7 +1768,7 @@ THUMB void drawNameEditSkill()
     }
     param[0] = 0xc;
     param[1] = page + 1;
-    param[2] = (int)"\xff\xfe\xa7\x24";
+    param[2] = (int)"\xff\xfe\xa7\x24\0";
     param[3] = 8;
     param[4] = 0xd;
     drawMenuPartsColored(s_partsNameEditSkillPageNumber, param, g_menuTextColors[0]);
@@ -1916,7 +1916,7 @@ THUMB int getShopEquipCompare(status::HaveStatusInfo* status, int* param, int it
         param[3] = status->getChangeLuck(item);
         break;
     }
-    param[2] = (int)"\xff\xfe\xaf\x24";
+    param[2] = (int)"\xff\xfe\xaf\x24\0";
     return 1;
 }
 
@@ -1941,7 +1941,7 @@ THUMB int getShopHeldCount(status::HaveStatusInfo* status, int* param, int item)
         }
     }
     if (count > 0) {
-        param[1] = (int)"\xff\xfe\xa9\x24";
+        param[1] = (int)"\xff\xfe\xa9\x24\0";
         param[2] = count;
         return 1;
     }
@@ -1982,7 +1982,7 @@ THUMB void getSellListRow(int* param, int chara, int index)
         }
         param[2] = status::UseItem::getSellPrice(sack->getItem(index));
         param[3] = 0xa000003c;
-        param[4] = (int)"\xff\xfe\xa9\x24";
+        param[4] = (int)"\xff\xfe\xa9\x24\0";
         param[5] = sack->getItemCount(index);
         if (param[5] > 99) {
             param[5] = 99;

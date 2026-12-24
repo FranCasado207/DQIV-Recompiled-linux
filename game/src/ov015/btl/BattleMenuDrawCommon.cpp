@@ -387,7 +387,7 @@ THUMB void drawBattleHelpMessage(int x, int y, int message)
 THUMB void drawBattlePageNumber(int x, int y, int max, int page)
 {
     if (max != 0) {
-        int param[4] = { 0, (int)"\xff\xfe\xa7\x24", 0, 0xd };
+        int param[4] = { 0, (int)"\xff\xfe\xa7\x24\0", 0, 0xd };
         param[0] = page + 1;
         param[2] = max + 1;
         drawMenuParts(s_partsBattlePageNumber, param, x, y - 8, g_menuTextColors[0]);
@@ -396,7 +396,7 @@ THUMB void drawBattlePageNumber(int x, int y, int max, int page)
 
 THUMB void drawBattleItemEntry(int x, int y, int item, int flag)
 {
-    int param[3] = { 0, 0, (int)"\xff\xfe\xa6\x24" };
+    int param[3] = { 0, 0, (int)"\xff\xfe\xa6\x24\0" };
     param[0] = item + 0x40000000;
     param[1] = item;
     if (flag) {
@@ -419,9 +419,9 @@ THUMB void drawBattleMemberStatusPanel(status::HaveStatusInfo* info, int index)
     param[1] = playerIndex + 0x50000000;
     param[2] = 0xa0000013;
     param[3] = 0xa0000011;
-    param[4] = (int)"\xff\xfe\xa7\x24";
+    param[4] = (int)"\xff\xfe\xa7\x24\0";
     param[5] = 0xa0000012;
-    param[6] = (int)"\xff\xfe\xa7\x24";
+    param[6] = (int)"\xff\xfe\xa7\x24\0";
     param[7] = info->haveStatus_.level_;
     param[8] = info->haveStatus_.getHp();
     param[9] = info->haveStatus_.getHpMax();
@@ -451,7 +451,7 @@ THUMB void drawBattleCharaStatus(int x, int y, status::HaveStatusInfo* info)
     drawMenuPartsAt(s_partsBattleCharaStatusFrame, 0, x, y);
     int level[2] = { (int)":", 0 };
     level[1] = info->haveStatus_.level_;
-    int status[9] = { 0, 0xa0000013, 0xa0000001, 0, 0, 0xa0000002, 0, 0, (int)"\xff\xfe\xa7\x24" };
+    int status[9] = { 0, 0xa0000013, 0xa0000001, 0, 0, 0xa0000002, 0, 0, (int)"\xff\xfe\xa7\x24\0" };
     status[0] = info->haveStatus_.playerIndex_ + 0x50000000;
     status[3] = info->getHp();
     status[4] = info->getHpMax();
@@ -545,7 +545,7 @@ THUMB void drawBattleActionHistory(int index, int value, int message, int color)
     setMenuDrawOffset(0, 0);
     int x = index * 64;
     if (message != -1) {
-        int param[3] = { 0, (int)"\xff\xfe\xbe\x24", 0 };
+        int param[3] = { 0, (int)"\xff\xfe\xbe\x24\0", 0 };
         param[2] = message;
         param[0] = value;
         drawMenuParts(s_partsBattleActionHistory, param, x, 0x10, g_menuTextColors[color]);
@@ -575,7 +575,7 @@ THUMB void drawBattleMemberIconInSlot(int x, int y, int value, int type)
 THUMB void drawBattleMpCost(int mp, int useMp)
 {
     drawMenuPartsAt(s_partsBattleMpCostFrame, 0, 0x88, 0xa0);
-    int param[4] = { 0xa000003e, 0, (int)"\xff\xfe\xa7\x24", 0 };
+    int param[4] = { 0xa000003e, 0, (int)"\xff\xfe\xa7\x24\0", 0 };
     param[1] = useMp;
     param[3] = mp;
     drawMenuParts(s_partsBattleMpCost, param, 0x88, 0xa0, g_menuTextColors[0]);

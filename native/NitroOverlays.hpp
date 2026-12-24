@@ -6,6 +6,17 @@
 namespace pc {
 using OverlayFunction = void (__cdecl*)();
 struct OverlayRange { unsigned char* begin; unsigned char* end; };
+#ifdef _WIN32
+using OverlayDestructor = OverlayFunction;
+#else
+// What GCC registers with __cxa_atexit: the destructor and its object.
+struct OverlayDestructor {
+    void (*function)(void*);
+    void* argument;
+    void operator()() const {function(argument);}
+    explicit operator bool() const {return function!=nullptr;}
+};
+#endif
 struct OverlayImage {
     unsigned id;
     OverlayRange data, bss;
@@ -24,10 +35,10 @@ public:
     bool load(unsigned id);
     bool unload(unsigned id);
     bool loaded(unsigned id) const;
-    void registerDestructor(unsigned id, OverlayFunction function);
+    void registerDestructor(unsigned id, OverlayDestructor function);
 private:
     struct Impl;
     std::unique_ptr<Impl> impl_;
 };
 }
-extern "C" int __cdecl pcRegisterOverlayDestructor(unsigned id, pc::OverlayFunction function);
+extern "C" int __cdecl pcRegisterOverlayDestructor(unsigned id, pc::OverlayDestructor function);

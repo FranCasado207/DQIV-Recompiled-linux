@@ -557,7 +557,7 @@ THUMB void drawItemEquippedMark(int index)
 
 THUMB void drawPageIndicator(int x, int pageMax, int page, int flag)
 {
-    int param[5] = { page + 1, (int)"\xff\xfe\xa7\x24", pageMax + 1, 0xd, 0xc };
+    int param[5] = { page + 1, (int)"\xff\xfe\xa7\x24\0", pageMax + 1, 0xd, 0xc };
     if (flag) {
         drawMenuParts(s_partsPageIndicatorTwoIcons, param, x, 0x78, g_menuTextColors[0]);
         return;
@@ -567,7 +567,7 @@ THUMB void drawPageIndicator(int x, int pageMax, int page, int flag)
 
 THUMB void drawPageIndicatorWide(int x, int pageMax, int page)
 {
-    int param[5] = { 0xc, page + 1, (int)"\xff\xfe\xa7\x24", pageMax + 1, 0xd };
+    int param[5] = { 0xc, page + 1, (int)"\xff\xfe\xa7\x24\0", pageMax + 1, 0xd };
     drawMenuParts(s_partsPageIndicatorWide, param, x, 0x78, g_menuTextColors[0]);
 }
 
@@ -809,9 +809,9 @@ THUMB void drawCharaSummaryPanel(status::HaveStatusInfo* info, int index, int fl
     param[1] = playerIndex + 0x50000000;
     param[2] = 0xa000003f;
     param[3] = 0xa000003d;
-    param[4] = (int)"\xff\xfe\xa7\x24";
+    param[4] = (int)"\xff\xfe\xa7\x24\0";
     param[5] = 0xa000003e;
-    param[6] = (int)"\xff\xfe\xa7\x24";
+    param[6] = (int)"\xff\xfe\xa7\x24\0";
     param[7] = info->haveStatus_.level_;
     param[8] = info->haveStatus_.getHp();
     param[9] = info->haveStatus_.getHpMax();
@@ -858,7 +858,7 @@ THUMB void drawCharaSummaryPanel(status::HaveStatusInfo* info, int index, int fl
 THUMB void drawCasterMpBar(status::HaveStatusInfo* info, int pageMax, int page)
 {
     drawMenuPartsAt(s_partsCasterMpFrame, 0, 0x88, 0xa0);
-    int param[4] = { 0xa000003e, page, (int)"\xff\xfe\xa7\x24", pageMax };
+    int param[4] = { 0xa000003e, page, (int)"\xff\xfe\xa7\x24\0", pageMax };
     drawMenuParts(s_partsCasterMpText, param, 0x88, 0xa0, g_menuTextColors[getCharaTextColorIndex(info)]);
 }
 
@@ -923,7 +923,7 @@ THUMB void drawStatusCharaProfile(status::HaveStatusInfo* info)
     int icon = info->haveStatus_.iconIndex_;
     int job = info->haveStatus_.job_;
     param[0] = info->haveStatus_.playerIndex_ + 0x50000000;
-    param[1] = (int)"\xff\xfe\xac\x24";
+    param[1] = (int)"\xff\xfe\xac\x24\0";
     param[2] = 0x80000094;
     param[3] = job + 0xb0000000;
     if (job == 1) {
@@ -945,11 +945,11 @@ THUMB void drawStatusCharaProfile(status::HaveStatusInfo* info)
     param[9] = info->haveStatus_.level_;
     param[10] = 0xa0000001;
     param[11] = info->getHp();
-    param[12] = (int)"\xff\xfe\xa7\x24";
+    param[12] = (int)"\xff\xfe\xa7\x24\0";
     param[13] = info->getHpMax();
     param[14] = 0xa0000002;
     param[15] = info->getMp();
-    param[16] = (int)"\xff\xfe\xa7\x24";
+    param[16] = (int)"\xff\xfe\xa7\x24\0";
     param[17] = info->getMpMax();
     if (info->haveStatus_.isPlayer() == false) {
         s_partsStatusCharaProfile[9].type_ = 0xd;
@@ -1138,7 +1138,7 @@ THUMB void drawPartyAttackDefenceSummary()
 
 THUMB void drawPartyMoneyAndPlayTime()
 {
-    int param[12] = { 0xa0000029, (int)"\xff\xfe\xa9\x24", 0, 0xa000002a, (int)"\xff\xfe\xa9\x24", 0, 0xa000002b, 0, 0xa000003c, 0xa000002c, 0, 0xa000003c };
+    int param[12] = { 0xa0000029, (int)"\xff\xfe\xa9\x24\0", 0, 0xa000002a, (int)"\xff\xfe\xa9\x24\0", 0, 0xa000002b, 0, 0xa000003c, 0xa000002c, 0, 0xa000003c };
     int time[7];
     param[2] = status::g_Party.casinoCoin_;
     param[5] = status::g_Party.medalCoin_ + status::g_Party.playerMedalCoin_;
@@ -1288,7 +1288,7 @@ THUMB void drawItemTargetInfo(status::HaveStatusInfo* info, int item, int flag)
     int param[8];
     int values[5];
     param[0] = item + 0x40000000;
-    param[1] = (int)"\xff\xfe\xaf\x24";
+    param[1] = (int)"\xff\xfe\xaf\x24\0";
     if (TownMenuPlayerControl::getSingleton()->targetFukuro_ != 0) {
         param[2] = 0x5000005b;
     } else {
@@ -1361,7 +1361,7 @@ THUMB void drawItemTargetInfo(status::HaveStatusInfo* info, int item, int flag)
 
 THUMB void drawChooseCharaPrompt(int mode)
 {
-    int param[2] = { 0x8000008d, (int)"\xff\xfe\xac\x24" };
+    int param[2] = { 0x8000008d, (int)"\xff\xfe\xac\x24\0" };
     int y = 0x58;
     if (mode == 1) {
         if (status::g_Party.getCount() + 1 > 5) {
@@ -1378,7 +1378,7 @@ THUMB void drawChooseCharaPrompt(int mode)
 THUMB void drawSpellOrTownSelectPrompt(int mode)
 {
     setMenuDrawOffset(0, 0);
-    int param[2] = { 0x8000008f, (int)"\xff\xfe\xad\x24" };
+    int param[2] = { 0x8000008f, (int)"\xff\xfe\xad\x24\0" };
     if (mode == 1) {
         param[0] = 0x80000090;
     }
@@ -1522,7 +1522,7 @@ THUMB int getEquipCompareValues(status::HaveStatusInfo* info, int item, int* par
         param[4] = info->getChangeLuck(item);
         break;
     }
-    param[3] = (int)"\xff\xfe\xaf\x24";
+    param[3] = (int)"\xff\xfe\xaf\x24\0";
     return 1;
 }
 
@@ -1583,7 +1583,7 @@ THUMB int getEquipSlotCompareValues(status::HaveStatusInfo* info, int equipIndex
         break;
     }
     param[4] = dss::clamp(param[4], 0, 999);
-    param[3] = (int)"\xff\xfe\xaf\x24";
+    param[3] = (int)"\xff\xfe\xaf\x24\0";
     return equip;
 }
 

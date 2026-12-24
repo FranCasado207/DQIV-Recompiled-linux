@@ -3,6 +3,8 @@
 
 # Dragon Quest IV: native PC version
 
+> **Linux fork** of [GoldieLeGenie/DQIV-Recompiled](https://github.com/GoldieLeGenie/DQIV-Recompiled), which is the original project and does all the game work. This fork adds an experimental Linux build (compiled and linked; **not yet played with a ROM**) and fixes a stutter when menus open.
+
 The original Nintendo DS game (built from its decompilation) runs natively on Windows, without an emulator. It has HD rendering, both screens joined into one 16:9 picture, the mobile version's sound and the party chat back in every language.
 
 ![The town in HD, 16:9](docs/images/town.jpg)
@@ -186,6 +188,24 @@ The extraction is done only once: later builds reuse `assets`. To redo it, delet
 
 The build is 32-bit (Win32), because the original game resources contain 32-bit pointers; it runs on 64-bit Windows. Intermediate files go to `build32`, which can be deleted afterwards: only `dist\DragonQuestIV.exe` matters.
 
+### On Linux (experimental)
+
+The game also builds as a 32-bit Linux program (x86-64 hosts included). The Linux build has been compiled and its platform code tested, but **the game itself has not yet been played on Linux**.
+
+You need the same files in `ROMandOBBfileHere`, plus:
+- GCC (13 or later) able to build 32-bit programs, CMake 3.24 or later, Ninja, and `unzip` for a zipped ROM;
+- the 32-bit development files of the C/C++ libraries, OpenGL, and X11 and/or Wayland, and of a sound server (ALSA, PipeWire or PulseAudio): SDL3 is built from source against them;
+- a TrueType font (DejaVu, Liberation or Noto Sans; or set `DQIV_FONT` and `DQIV_FONT_BOLD`) for the text of the interface overlays;
+- Internet access on the first build (SDL3 and two stb headers are downloaded and checked).
+
+Then run:
+
+```bash
+./build.sh
+```
+
+It creates `dist/DragonQuestIV` (intermediate files in `build-linux32`). Saves go to `dist/saves`. Do not strip the packed executable: the game's resources follow the program in the file.
+
 ### Project contents
 
 | Folder / file | Contents |
@@ -200,3 +220,4 @@ The build is 32-bit (Win32), because the original game resources contain 32-bit 
 | `cmake\` | placement of the game's modules (DS overlays) |
 | `build.bat` | double-click to run `build.ps1` |
 | `build.ps1` | builds the game and creates `dist\DragonQuestIV.exe` |
+| `build.sh` | builds the game on Linux and creates `dist/DragonQuestIV` |
